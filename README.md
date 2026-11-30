@@ -3,7 +3,7 @@
 **AIP v1 的受信任入口 / The trusted entry point of an Anyinstaller package**
 
 `stub` is the executable at the front of every AIP v1 single-file package
-(`foo.exe`). At startup it verifies the Authenticode signature, opens the
+(`foo.exe`). At startup it verifies the Authenticode signature (rejecting invalid signatures while allowing completely unsigned local packages), opens the
 appended archive, validates `config.toml`, extracts the package into a private
 session directory, launches `client.exe` and `backend.exe`, and relays AIP
 frames between them over two named pipes.
@@ -19,8 +19,10 @@ frames between them over two named pipes.
 cargo build --release
 ```
 
-Release builds always verify Authenticode. The package must be signed with
-`signtool` after the archive is appended; the stub scans backwards for the
+Release builds verify Authenticode when present. Packages without any
+Authenticode signature are accepted for certificate-less local distribution;
+a present but invalid signature is rejected. Signed packages should be signed
+with `signtool` after the archive is appended; the stub scans backwards for the
 `AIPF` footer, so the certificate table written after the footer is allowed.
 
 `.cargo/config.toml` enables Control Flow Guard for all Rust targets. ASLR,
@@ -63,7 +65,9 @@ instead be one of the documented visual effects or an `#RRGGBB` color.
    never resolves DLLs from user-writable locations.
 2. Open the package file with `FILE_SHARE_READ` only, then verify its
    Authenticode signature with `WinVerifyTrust` (whole chain, revocation, no
-   UI). Verification and extraction use the same handle, and the share mode
+   UI). `TRUST_E_NOSIGNATURE` is accepted without a prompt; any other
+   signature failure is rejected. Verification and extraction use the same
+   handle, and the share mode
    denies writers and deleters, so the bytes cannot be swapped after
    verification.
 3. Parse the footer and archive, verify every hash, and validate the config

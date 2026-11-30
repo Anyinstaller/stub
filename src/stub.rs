@@ -55,7 +55,7 @@ pub fn run() -> Result<()> {
 
     let package_path = package_path(&executable)?;
     let package_file = crate::package::open_package(&package_path)?;
-    signature::verify_authenticode(&package_path, &package_file)?;
+    let _ = signature::verify_authenticode(&package_path, &package_file)?;
     let package = Package::from_file(package_file)
         .with_context(|| format!("failed to parse package {}", package_path.display()))?;
     let config_bytes = package.read_entry("config.toml", MAX_CONFIG_BYTES)?;
